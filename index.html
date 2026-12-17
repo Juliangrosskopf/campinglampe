@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14110d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Campinglampe</title>
+<style>
+  :root {
+    --bg: #14110d;
+    --card: #1f1a14;
+    --line: #3a3127;
+    --text: #f3e9dc;
+    --muted: #a8998a;
+    --warm: #ffb347;
+    --warm-dim: #7a5320;
+    --ok: #7bc47f;
+    --low: #e0794f;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center;
+    padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
+
+  header { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: .2px; }
+  .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #6b5f53; }
+  .status.connected .dot { background: var(--ok); }
+
+  main { width: 100%; max-width: 420px; flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 36px; }
+
+  /* An/Aus-Knopf */
+  #power { width: 190px; height: 190px; border-radius: 50%; border: 2px solid var(--line);
+    background: var(--card); color: var(--muted); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+    transition: box-shadow .25s, border-color .25s, color .25s, background .25s; }
+  #power svg { width: 54px; height: 54px; }
+  #power .lbl { font-size: 15px; font-weight: 600; letter-spacing: 1px; }
+  #power.on { color: #1a1208; border-color: var(--warm);
+    background: radial-gradient(circle at 50% 40%, #ffd59a 0%, var(--warm) 60%, #e08e22 100%); }
+  #power:disabled { opacity: .35; cursor: default; }
+
+  /* Helligkeit */
+  .slider-wrap { width: 100%; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+  .slider-head b { color: var(--text); font-size: 18px; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; margin: 0; }
+  input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px;
+    background: linear-gradient(to right, var(--warm) var(--fill, 50%), var(--line) var(--fill, 50%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; border-radius: 50%;
+    background: #fff4e3; margin-top: -11px; box-shadow: 0 1px 6px rgba(0,0,0,.5); }
+  input[type=range]:disabled { opacity: .35; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 16px; }
+
+  /* Akku */
+  .battery { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--muted); }
+  .bat-icon { width: 38px; height: 18px; border: 2px solid var(--muted); border-radius: 4px; padding: 2px; position: relative; }
+  .bat-icon::after { content: ""; position: absolute; right: -6px; top: 4px; width: 3px; height: 6px;
+    background: var(--muted); border-radius: 0 2px 2px 0; }
+  .bat-fill { height: 100%; width: 0; background: var(--ok); border-radius: 1px; transition: width .4s; }
+  .battery.low .bat-fill { background: var(--low); }
+  .battery b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+  /* Verbinden */
+  #connect { width: 100%; max-width: 420px; padding: 16px; font-size: 17px; font-weight: 600;
+    border: none; border-radius: 14px; background: var(--warm); color: #1a1208; cursor: pointer; }
+  #connect.secondary { background: var(--card); color: var(--muted); border: 1px solid var(--line); }
+  .msg { font-size: 13px; color: var(--low); text-align: center; min-height: 18px; margin-top: 10px; max-width: 420px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Campinglampe</h1>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">nicht verbunden</span></div>
+  </header>
+
+  <main>
+    <button id="power" disabled aria-label="Licht an/aus">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>
+      </svg>
+      <span class="lbl" id="powerLbl">AUS</span>
+    </button>
+
+    <div class="slider-wrap">
+      <div class="slider-head"><span>Helligkeit</span><b id="pct">–</b></div>
+      <input type="range" id="slider" min="1" max="100" value="50" disabled>
+      <div class="hint" id="hint"></div>
+    </div>
+
+    <div class="battery" id="battery">
+      <span>Akku</span>
+      <div class="bat-icon"><div class="bat-fill" id="batFill"></div></div>
+      <b id="batPct">–</b>
+    </div>
+  </main>
+
+  <button id="connect">Verbinden</button>
+  <div class="msg" id="msg"></div>
+
+<script>
+const SVC   = '7a1f0001-5c3e-4b8a-9d2e-1b6c4a8f0e01';
+const BRIGHT = '7a1f0002-5c3e-4b8a-9d2e-1b6c4a8f0e01';
+const POWER  = '7a1f0003-5c3e-4b8a-9d2e-1b6c4a8f0e01';
+
+const $ = id => document.getElementById(id);
+let device = null, chBright = null, chPower = null, chBat = null;
+let isOn = false, dragging = false, lastDevicePct = 50;
+
+// ---- Schreib-Warteschlange: immer nur ein GATT-Vorgang gleichzeitig ----
+let busy = false, pending = null;
+function send(ch, val) {
+  pending = { ch, val };
+  pump();
+}
+async function pump() {
+  if (busy || !pending) return;
+  const { ch, val } = pending; pending = null; busy = true;
+  try { await ch.writeValueWithResponse(new Uint8Array([val])); }
+  catch (e) { showMsg('Senden fehlgeschlagen: ' + e.message); }
+  busy = false;
+  pump();
+}
+
+// ---- Anzeige ----
+function setStatus(connected) {
+  $('status').classList.toggle('connected', connected);
+  $('statusText').textContent = connected ? 'verbunden' : 'nicht verbunden';
+  $('power').disabled = !connected;
+  $('slider').disabled = !connected;
+  $('connect').textContent = connected ? 'Trennen' : 'Verbinden';
+  $('connect').classList.toggle('secondary', connected);
+  if (!connected) { $('pct').textContent = '–'; $('batPct').textContent = '–'; $('batFill').style.width = '0'; $('hint').textContent = ''; }
+}
+function showPower(on) {
+  isOn = on;
+  $('power').classList.toggle('on', on);
+  $('powerLbl').textContent = on ? 'AN' : 'AUS';
+}
+function showSlider(pct) {
+  $('slider').value = pct;
+  $('slider').style.setProperty('--fill', pct + '%');
+  $('pct').textContent = pct + ' %';
+}
+function showBattery(pct) {
+  $('batPct').textContent = pct + ' %';
+  $('batFill').style.width = pct + '%';
+  $('battery').classList.toggle('low', pct <= 20);
+}
+function showMsg(t) { $('msg').textContent = t || ''; }
+
+// Wert vom Geraet (Helligkeit in %, 0 = aus)
+function onBrightness(pct) {
+  if (pct > 0) lastDevicePct = pct;
+  if (!dragging) showSlider(lastDevicePct);
+  const wanted = +$('slider').value;
+  $('hint').textContent = (!dragging && pct > 0 && wanted > pct + 2)
+    ? 'Am USB begrenzt die Lampe die Helligkeit.' : '';
+}
+
+// ---- Verbinden ----
+async function connect() {
+  showMsg('');
+  if (!navigator.bluetooth) {
+    showMsg('Dieser Browser kann kein Bluetooth. Auf dem iPhone die Seite in „Bluefy“ öffnen.');
+    return;
+  }
+  try {
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SVC] }],
+      optionalServices: ['battery_service']
+    });
+    device.addEventListener('gattserverdisconnected', onDisconnected);
+    await setupGatt();
+  } catch (e) {
+    if (e.name !== 'NotFoundError') showMsg('Verbindung fehlgeschlagen: ' + e.message);
+  }
+}
+
+async function setupGatt() {
+  $('statusText').textContent = 'verbinde …';
+  const server = await device.gatt.connect();
+  const svc = await server.getPrimaryService(SVC);
+  chBright = await svc.getCharacteristic(BRIGHT);
+  chPower  = await svc.getCharacteristic(POWER);
+
+  chBright.addEventListener('characteristicvaluechanged', e => onBrightness(e.target.value.getUint8(0)));
+  chPower.addEventListener('characteristicvaluechanged', e => showPower(e.target.value.getUint8(0) === 1));
+  await chBright.startNotifications();
+  await chPower.startNotifications();
+  onBrightness((await chBright.readValue()).getUint8(0));
+  showPower((await chPower.readValue()).getUint8(0) === 1);
+
+  try {
+    const bs = await server.getPrimaryService('battery_service');
+    chBat = await bs.getCharacteristic('battery_level');
+    chBat.addEventListener('characteristicvaluechanged', e => showBattery(e.target.value.getUint8(0)));
+    await chBat.startNotifications();
+    showBattery((await chBat.readValue()).getUint8(0));
+  } catch (e) { /* Akku optional */ }
+
+  setStatus(true);
+}
+
+function onDisconnected() {
+  setStatus(false);
+  showPower(false);
+  chBright = chPower = chBat = null;
+  busy = false; pending = null;
+}
+
+$('connect').addEventListener('click', () => {
+  if (device && device.gatt.connected) device.gatt.disconnect();
+  else if (device) setupGatt().catch(() => connect());   // gleiche Lampe erneut
+  else connect();
+});
+
+// ---- Bedienung ----
+$('power').addEventListener('click', () => {
+  if (!chPower) return;
+  const next = !isOn;
+  showPower(next);
+  send(chPower, next ? 1 : 0);
+});
+
+const slider = $('slider');
+slider.addEventListener('input', () => {
+  dragging = true;
+  const v = +slider.value;
+  showSlider(v);
+  if (chBright) { send(chBright, v); showPower(true); }
+});
+const endDrag = () => { dragging = false; };
+slider.addEventListener('change', endDrag);
+slider.addEventListener('touchend', endDrag);
+slider.addEventListener('pointerup', endDrag);
+
+setStatus(false);
+showSlider(50);
+$('pct').textContent = '–';
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
