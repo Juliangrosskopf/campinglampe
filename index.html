@@ -177,6 +177,7 @@
         </select>
         <button class="btn primary" id="alarmSet">Stellen</button>
       </div>
+      <div class="sub" id="alarmMsg" style="min-height:16px"></div>
       <button class="btn" id="alarmDel" hidden>Wecker löschen</button>
       <div class="sub">Die Lampe dimmt vor der Weckzeit langsam hoch und ist zur Weckzeit ganz hell. Hauptschalter muss an sein.</div>
     </div>
@@ -234,7 +235,9 @@ let isOn = false, dragging = false, lastDevicePct = 50;
 // ---- Schreib-Warteschlange: immer nur ein GATT-Vorgang gleichzeitig ----
 const queue = [];
 let busy = false, pendingSlider = null;
-function send(c, bytes) { queue.push({ c, bytes }); pump(); }
+function send(c, bytes) {
+  return new Promise((resolve, reject) => { queue.push({ c, bytes, resolve, reject }); pump(); });
+}
 function sendSlider(v) { pendingSlider = v; pump(); }
 async function pump() {
   if (busy) return;
@@ -242,8 +245,8 @@ async function pump() {
   if (!job && pendingSlider !== null) { job = { c: ch.bright, bytes: new Uint8Array([pendingSlider]) }; pendingSlider = null; }
   if (!job) return;
   busy = true;
-  try { await job.c.writeValueWithResponse(job.bytes); }
-  catch (e) { showMsg('Senden fehlgeschlagen: ' + e.message); }
+  try { await job.c.writeValueWithResponse(job.bytes); if (job.resolve) job.resolve(); }
+  catch (e) { if (job.reject) job.reject(e); else showMsg('Senden fehlgeschlagen: ' + e.message); }
   busy = false;
   pump();
 }
@@ -397,18 +400,40 @@ function defaultAlarm() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T07:00`;
 }
 $('alarmTime').value = defaultAlarm();
+function alarmMsg(t, err) { $('alarmMsg').textContent = t; $('alarmMsg').style.color = err ? 'var(--low)' : 'var(--ok)'; }
+
+// lokale Eingabe "JJJJ-MM-TTTHH:MM" selbst zerlegen (manche Browser parsen das sonst als UTC)
+function parseLocal(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v);
+  if (!m) return NaN;
+  return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], 0, 0).getTime() / 1000;
+}
+
+async function writeAlarm(bytes, okText) {
+  $('alarmSet').disabled = $('alarmDel').disabled = true;
+  try {
+    await send(ch.clock, u32(Math.floor(Date.now() / 1000)));   // Uhr der Lampe stellen
+    await send(ch.alarm, bytes);
+    onAlarm(await ch.alarm.readValue());                         // Kontrolle: aus der Lampe zuruecklesen
+    alarmMsg(okText, false);
+  } catch (e) {
+    alarmMsg('Fehler: ' + e.message, true);
+  }
+  $('alarmSet').disabled = $('alarmDel').disabled = false;
+}
+
 $('alarmSet').addEventListener('click', () => {
-  if (!ch.alarm) return;
+  if (!ch.alarm || !ch.clock) { alarmMsg('Nicht verbunden.', true); return; }
   const v = $('alarmTime').value;
-  if (!v) { showMsg('Bitte Datum und Uhrzeit wählen.'); return; }
-  const at = Math.floor(new Date(v).getTime() / 1000);   // lokale Zeit -> UTC-Sekunden
-  if (at <= Date.now() / 1000) { showMsg('Die Weckzeit liegt in der Vergangenheit.'); return; }
-  showMsg('');
-  send(ch.clock, u32(Math.floor(Date.now() / 1000)));
+  if (!v) { alarmMsg('Bitte Datum und Uhrzeit wählen.', true); return; }
+  const at = Math.floor(parseLocal(v));
+  if (!at) { alarmMsg('Datum/Uhrzeit nicht lesbar: ' + v, true); return; }
+  if (at <= Date.now() / 1000) { alarmMsg('Die Weckzeit liegt in der Vergangenheit.', true); return; }
+  alarmMsg('Wecker wird gestellt …', false);
   const b = new Uint8Array(6); b.set(u32(at), 0); b.set(u16(+$('alarmFade').value), 4);
-  send(ch.alarm, b);
+  writeAlarm(b, 'Wecker gestellt.');
 });
-$('alarmDel').addEventListener('click', () => { if (ch.alarm) send(ch.alarm, new Uint8Array(6)); });
+$('alarmDel').addEventListener('click', () => { if (ch.alarm) writeAlarm(new Uint8Array(6), 'Wecker gelöscht.'); });
 
 // ---- Einstellungen ----
 function openSheet() { $('sheetBg').classList.add('open'); $('nameMsg').textContent = $('wifiMsg').textContent = $('updMsg').textContent = ''; }
