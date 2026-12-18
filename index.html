@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#14110d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Campinglampe</title>
+<title>Lampe</title>
 <style>
   :root {
     --bg: #14110d;
@@ -15,49 +15,49 @@
     --text: #f3e9dc;
     --muted: #a8998a;
     --warm: #ffb347;
-    --warm-dim: #7a5320;
     --ok: #7bc47f;
     --low: #e0794f;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { display: flex; flex-direction: column; align-items: center;
-    padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
+    padding: max(18px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom)); }
+  .wrap { width: 100%; max-width: 420px; }
 
-  header { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; }
-  h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: .2px; }
-  .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  header { display: flex; align-items: center; gap: 10px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #6b5f53; }
   .status.connected .dot { background: var(--ok); }
+  .icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--card);
+    color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+  .icon-btn svg { width: 19px; height: 19px; }
+  .icon-btn[hidden] { display: none; }
 
-  main { width: 100%; max-width: 420px; flex: 1; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 36px; }
+  main { display: flex; flex-direction: column; align-items: center; gap: 26px; padding: 30px 0 22px; }
 
-  /* An/Aus-Knopf */
-  #power { width: 190px; height: 190px; border-radius: 50%; border: 2px solid var(--line);
+  #power { width: 160px; height: 160px; border-radius: 50%; border: 2px solid var(--line);
     background: var(--card); color: var(--muted); display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 6px; cursor: pointer;
-    transition: box-shadow .25s, border-color .25s, color .25s, background .25s; }
-  #power svg { width: 54px; height: 54px; }
-  #power .lbl { font-size: 15px; font-weight: 600; letter-spacing: 1px; }
+    transition: border-color .25s, color .25s, background .25s; }
+  #power svg { width: 46px; height: 46px; }
+  #power .lbl { font-size: 14px; font-weight: 600; letter-spacing: 1px; }
   #power.on { color: #1a1208; border-color: var(--warm);
     background: radial-gradient(circle at 50% 40%, #ffd59a 0%, var(--warm) 60%, #e08e22 100%); }
   #power:disabled { opacity: .35; cursor: default; }
 
-  /* Helligkeit */
   .slider-wrap { width: 100%; }
-  .slider-head { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 12px; }
-  .slider-head b { color: var(--text); font-size: 18px; font-variant-numeric: tabular-nums; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  .slider-head b { color: var(--text); font-size: 17px; font-variant-numeric: tabular-nums; }
   input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; margin: 0; }
   input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px;
     background: linear-gradient(to right, var(--warm) var(--fill, 50%), var(--line) var(--fill, 50%)); }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; border-radius: 50%;
     background: #fff4e3; margin-top: -11px; box-shadow: 0 1px 6px rgba(0,0,0,.5); }
   input[type=range]:disabled { opacity: .35; }
-  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 16px; }
+  .hint { font-size: 12px; color: var(--muted); min-height: 14px; }
 
-  /* Akku */
   .battery { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--muted); }
   .bat-icon { width: 38px; height: 18px; border: 2px solid var(--muted); border-radius: 4px; padding: 2px; position: relative; }
   .bat-icon::after { content: ""; position: absolute; right: -6px; top: 4px; width: 3px; height: 6px;
@@ -66,38 +66,56 @@
   .battery.low .bat-fill { background: var(--low); }
   .battery b { color: var(--text); font-variant-numeric: tabular-nums; }
 
-  /* Verbinden */
-  #connect { width: 100%; max-width: 420px; padding: 16px; font-size: 17px; font-weight: 600;
+  /* Karten fuer Timer und Wecker */
+  .card { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 10px; }
+  .card[hidden] { display: none; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; }
+  .card-head span { display: flex; align-items: center; gap: 8px; }
+  .card-head svg { width: 18px; height: 18px; color: var(--muted); }
+  .sub { font-size: 13px; color: var(--muted); }
+  .sub b { color: var(--warm); font-weight: 600; }
+  select, input[type=datetime-local], input[type=text], input[type=password] {
+    font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); font-family: inherit; }
+  input[type=datetime-local] { width: 100%; min-height: 44px; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row > * { flex: 1; }
+  button.btn { padding: 11px; font-size: 15px; font-weight: 600; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); cursor: pointer; font-family: inherit; }
+  button.btn.primary { background: var(--warm); color: #1a1208; border: none; }
+
+  #connect { width: 100%; padding: 16px; font-size: 17px; font-weight: 600;
     border: none; border-radius: 14px; background: var(--warm); color: #1a1208; cursor: pointer; }
   #connect.secondary { background: var(--card); color: var(--muted); border: 1px solid var(--line); }
-  .msg { font-size: 13px; color: var(--low); text-align: center; min-height: 18px; margin-top: 10px; max-width: 420px; }
+  .msg { font-size: 13px; color: var(--low); text-align: center; min-height: 18px; margin-top: 10px; }
 
-  /* Einstellungen (WLAN fuer Updates) */
-  details { width: 100%; max-width: 420px; margin-bottom: 14px; background: var(--card);
-    border: 1px solid var(--line); border-radius: 14px; padding: 0 16px; }
-  details[hidden] { display: none; }
-  summary { padding: 14px 0; font-size: 15px; color: var(--muted); cursor: pointer; list-style: none; }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: "▸"; float: right; transition: transform .2s; }
-  details[open] summary::after { transform: rotate(90deg); }
-  .set { padding-bottom: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
-  .set label { color: var(--muted); font-size: 13px; }
-  .set input[type=text], .set input[type=password] { width: 100%; padding: 12px; font-size: 16px; border-radius: 10px;
-    border: 1px solid var(--line); background: var(--bg); color: var(--text); }
-  .set .row { display: flex; gap: 10px; }
-  .set .row button { flex: 1; }
-  .set button { padding: 12px; font-size: 15px; font-weight: 600; border-radius: 10px; border: 1px solid var(--line);
-    background: var(--bg); color: var(--text); cursor: pointer; }
-  .set button.primary { background: var(--warm); color: #1a1208; border: none; }
-  .set .info { color: var(--muted); font-size: 13px; }
-  .set .info b { color: var(--text); font-weight: 500; }
-  .set .ok { color: var(--ok); font-size: 13px; min-height: 16px; }
+  /* Einstellungen als Blatt von unten */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
+  .sheet-bg.open { display: flex; }
+  .sheet { width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto; background: var(--card);
+    border-radius: 18px 18px 0 0; border: 1px solid var(--line); border-bottom: none;
+    padding: 18px 18px max(22px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+  .sheet h2 { font-size: 18px; margin: 0 0 4px; display: flex; justify-content: space-between; align-items: center; }
+  .sheet h3 { font-size: 14px; color: var(--muted); font-weight: 600; margin: 12px 0 0; text-transform: uppercase; letter-spacing: .5px; }
+  .sheet label { color: var(--muted); font-size: 13px; }
+  .sheet input[type=text], .sheet input[type=password] { width: 100%; }
+  .info { color: var(--muted); font-size: 13px; }
+  .info b { color: var(--text); font-weight: 500; }
+  .ok { color: var(--ok); font-size: 13px; min-height: 16px; }
 </style>
 </head>
 <body>
+<div class="wrap">
   <header>
-    <h1>Campinglampe</h1>
+    <h1 id="title">Lampe</h1>
     <div class="status" id="status"><span class="dot"></span><span id="statusText">nicht verbunden</span></div>
+    <button class="icon-btn" id="gear" hidden aria-label="Einstellungen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
   </header>
 
   <main>
@@ -119,60 +137,118 @@
       <div class="bat-icon"><div class="bat-fill" id="batFill"></div></div>
       <b id="batPct">–</b>
     </div>
-  </main>
 
-  <details id="settings" hidden>
-    <summary>Einstellungen &amp; Update</summary>
-    <div class="set">
-      <div class="info">Firmware: <b id="fwVer">–</b></div>
-      <div class="info">Gespeichertes WLAN: <b id="wifiCur">–</b></div>
-      <label for="ssid">WLAN-Name (z. B. Handy-Hotspot)</label>
-      <input type="text" id="ssid" maxlength="32" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <label for="wpass">Passwort</label>
-      <input type="password" id="wpass" maxlength="63" autocomplete="off">
-      <label><input type="checkbox" id="showPass"> Passwort anzeigen</label>
-      <div class="row">
-        <button class="primary" id="wifiSave">Speichern</button>
-        <button id="wifiClear">Löschen</button>
+    <!-- Sleep-Timer -->
+    <div class="card" id="timerCard" hidden>
+      <div class="card-head">
+        <span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          Sleep-Timer
+        </span>
+        <select id="timerSel" aria-label="Sleep-Timer">
+          <option value="0">Aus</option>
+          <option value="5">5 min</option>
+          <option value="10">10 min</option>
+          <option value="15">15 min</option>
+          <option value="30">30 min</option>
+          <option value="60">60 min</option>
+        </select>
       </div>
-      <div class="ok" id="wifiMsg"></div>
-      <button id="updStart">Update-Modus starten</button>
-      <div class="info">Die Lampe verbindet sich dann 5 Minuten lang mit dem WLAN und wartet auf ein Update vom PC.
-        Das Heim-WLAN aus der Firmware wird immer zusätzlich probiert.</div>
+      <div class="sub" id="timerInfo">Licht geht nach der eingestellten Zeit sanft aus.</div>
     </div>
-  </details>
+
+    <!-- Wecker -->
+    <div class="card" id="alarmCard" hidden>
+      <div class="card-head">
+        <span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"/></svg>
+          Lichtwecker
+        </span>
+      </div>
+      <div class="sub" id="alarmInfo">Kein Wecker gestellt.</div>
+      <input type="datetime-local" id="alarmTime" aria-label="Weckzeit">
+      <div class="row">
+        <select id="alarmFade" aria-label="Dimmdauer">
+          <option value="5">über 5 min</option>
+          <option value="10" selected>über 10 min</option>
+          <option value="15">über 15 min</option>
+          <option value="20">über 20 min</option>
+          <option value="30">über 30 min</option>
+        </select>
+        <button class="btn primary" id="alarmSet">Stellen</button>
+      </div>
+      <button class="btn" id="alarmDel" hidden>Wecker löschen</button>
+      <div class="sub">Die Lampe dimmt vor der Weckzeit langsam hoch und ist zur Weckzeit ganz hell. Hauptschalter muss an sein.</div>
+    </div>
+  </main>
 
   <button id="connect">Verbinden</button>
   <div class="msg" id="msg"></div>
+</div>
+
+<!-- Einstellungen -->
+<div class="sheet-bg" id="sheetBg">
+  <div class="sheet" role="dialog" aria-label="Einstellungen">
+    <h2>Einstellungen <button class="icon-btn" id="sheetClose" aria-label="Schließen">✕</button></h2>
+
+    <h3>Name</h3>
+    <label for="nameIn">So heißt die Lampe in der Bluetooth-Liste (max. 20 Zeichen)</label>
+    <div class="row">
+      <input type="text" id="nameIn" maxlength="20" autocomplete="off">
+      <button class="btn primary" id="nameSave" style="flex:0 0 auto">Speichern</button>
+    </div>
+    <div class="ok" id="nameMsg"></div>
+
+    <h3>WLAN für Updates</h3>
+    <div class="info">Gespeichert: <b id="wifiCur">–</b></div>
+    <label for="ssid">WLAN-Name (z. B. Handy-Hotspot)</label>
+    <input type="text" id="ssid" maxlength="32" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label for="wpass">Passwort</label>
+    <input type="password" id="wpass" maxlength="63" autocomplete="off">
+    <label><input type="checkbox" id="showPass"> Passwort anzeigen</label>
+    <div class="row">
+      <button class="btn primary" id="wifiSave">Speichern</button>
+      <button class="btn" id="wifiClear">Löschen</button>
+    </div>
+    <div class="ok" id="wifiMsg"></div>
+
+    <h3>Update</h3>
+    <div class="info">Firmware <b id="fwVer">–</b> · Netzwerkname <b id="fwHost">–</b></div>
+    <button class="btn" id="updStart">Update-Modus starten</button>
+    <div class="info">Die Lampe verbindet sich 5 Minuten lang mit dem WLAN und wartet auf ein Update vom PC.
+      Das Heim-WLAN aus der Firmware wird immer zusätzlich probiert.</div>
+    <div class="ok" id="updMsg"></div>
+  </div>
+</div>
 
 <script>
-const SVC   = '7a1f0001-5c3e-4b8a-9d2e-1b6c4a8f0e01';
-const BRIGHT = '7a1f0002-5c3e-4b8a-9d2e-1b6c4a8f0e01';
-const POWER  = '7a1f0003-5c3e-4b8a-9d2e-1b6c4a8f0e01';
-const UPDATE = '7a1f0004-5c3e-4b8a-9d2e-1b6c4a8f0e01';
-const WIFI_SET  = '7a1f0005-5c3e-4b8a-9d2e-1b6c4a8f0e01';
-const WIFI_NAME = '7a1f0006-5c3e-4b8a-9d2e-1b6c4a8f0e01';
-const VERSION   = '7a1f0007-5c3e-4b8a-9d2e-1b6c4a8f0e01';
-let chUpdate = null, chWifiSet = null, chWifiName = null;
+const U = n => `7a1f00${n}-5c3e-4b8a-9d2e-1b6c4a8f0e01`;
+const SVC = U('01'), BRIGHT = U('02'), POWER = U('03'), UPDATE = U('04'), WIFI_SET = U('05'),
+      WIFI_NAME = U('06'), VERSION = U('07'), NAME = U('08'), TIMER = U('09'), CLOCK = U('0a'), ALARM = U('0b');
 
 const $ = id => document.getElementById(id);
-let device = null, chBright = null, chPower = null, chBat = null;
+const enc = new TextEncoder(), dec = new TextDecoder();
+let device = null, ch = {};
 let isOn = false, dragging = false, lastDevicePct = 50;
 
 // ---- Schreib-Warteschlange: immer nur ein GATT-Vorgang gleichzeitig ----
-let busy = false, pending = null;
-function send(ch, val) {
-  pending = { ch, val };
-  pump();
-}
+const queue = [];
+let busy = false, pendingSlider = null;
+function send(c, bytes) { queue.push({ c, bytes }); pump(); }
+function sendSlider(v) { pendingSlider = v; pump(); }
 async function pump() {
-  if (busy || !pending) return;
-  const { ch, val } = pending; pending = null; busy = true;
-  try { await ch.writeValueWithResponse(new Uint8Array([val])); }
+  if (busy) return;
+  let job = queue.shift();
+  if (!job && pendingSlider !== null) { job = { c: ch.bright, bytes: new Uint8Array([pendingSlider]) }; pendingSlider = null; }
+  if (!job) return;
+  busy = true;
+  try { await job.c.writeValueWithResponse(job.bytes); }
   catch (e) { showMsg('Senden fehlgeschlagen: ' + e.message); }
   busy = false;
   pump();
 }
+const u16 = v => new Uint8Array([v & 255, (v >> 8) & 255]);
+const u32 = v => new Uint8Array([v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]);
 
 // ---- Anzeige ----
 function setStatus(connected) {
@@ -180,48 +256,51 @@ function setStatus(connected) {
   $('statusText').textContent = connected ? 'verbunden' : 'nicht verbunden';
   $('power').disabled = !connected;
   $('slider').disabled = !connected;
+  $('gear').hidden = !connected;
   $('connect').textContent = connected ? 'Trennen' : 'Verbinden';
   $('connect').classList.toggle('secondary', connected);
-  if (!connected) { $('pct').textContent = '–'; $('batPct').textContent = '–'; $('batFill').style.width = '0'; $('hint').textContent = ''; }
+  if (!connected) {
+    $('pct').textContent = '–'; $('batPct').textContent = '–'; $('batFill').style.width = '0'; $('hint').textContent = '';
+    $('timerCard').hidden = true; $('alarmCard').hidden = true;
+    closeSheet();
+  }
 }
-function showPower(on) {
-  isOn = on;
-  $('power').classList.toggle('on', on);
-  $('powerLbl').textContent = on ? 'AN' : 'AUS';
-}
-function showSlider(pct) {
-  $('slider').value = pct;
-  $('slider').style.setProperty('--fill', pct + '%');
-  $('pct').textContent = pct + ' %';
-}
-function showBattery(pct) {
-  $('batPct').textContent = pct + ' %';
-  $('batFill').style.width = pct + '%';
-  $('battery').classList.toggle('low', pct <= 20);
-}
+function showPower(on) { isOn = on; $('power').classList.toggle('on', on); $('powerLbl').textContent = on ? 'AN' : 'AUS'; }
+function showSlider(pct) { $('slider').value = pct; $('slider').style.setProperty('--fill', pct + '%'); $('pct').textContent = pct + ' %'; }
+function showBattery(pct) { $('batPct').textContent = pct + ' %'; $('batFill').style.width = pct + '%'; $('battery').classList.toggle('low', pct <= 20); }
 function showMsg(t) { $('msg').textContent = t || ''; }
+function showName(n) { $('title').textContent = n || 'Lampe'; document.title = n || 'Lampe'; if (document.activeElement !== $('nameIn')) $('nameIn').value = n; }
 
-// Wert vom Geraet (Helligkeit in %, 0 = aus)
 function onBrightness(pct) {
   if (pct > 0) lastDevicePct = pct;
   if (!dragging) showSlider(lastDevicePct);
-  const wanted = +$('slider').value;
-  $('hint').textContent = (!dragging && pct > 0 && wanted > pct + 2)
-    ? 'Am USB begrenzt die Lampe die Helligkeit.' : '';
+  $('hint').textContent = (!dragging && pct > 0 && +$('slider').value > pct + 2) ? 'Am USB begrenzt die Lampe die Helligkeit.' : '';
+}
+
+function onTimer(min) {
+  const sel = $('timerSel');
+  if (min === 0) { sel.value = '0'; $('timerInfo').textContent = 'Licht geht nach der eingestellten Zeit sanft aus.'; }
+  else { $('timerInfo').innerHTML = `Licht geht in <b>${min} min</b> aus.`; }
+}
+
+function onAlarm(dv) {
+  const at = dv.getUint32(0, true), fade = dv.getUint16(4, true);
+  if (!at) { $('alarmInfo').textContent = 'Kein Wecker gestellt.'; $('alarmDel').hidden = true; return; }
+  const d = new Date(at * 1000);
+  const txt = d.toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  $('alarmInfo').innerHTML = `Gestellt: <b>${txt} Uhr</b> (hochdimmen über ${fade} min)`;
+  $('alarmDel').hidden = false;
 }
 
 // ---- Verbinden ----
 async function connect() {
   showMsg('');
   if (!navigator.bluetooth) {
-    showMsg('Dieser Browser kann kein Bluetooth. Auf dem iPhone die Seite in „Bluefy“ öffnen.');
+    showMsg('Dieser Browser kann kein Bluetooth. iPhone: Seite in „Bluefy“ öffnen. Android: Chrome verwenden.');
     return;
   }
   try {
-    device = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [SVC] }],
-      optionalServices: ['battery_service']
-    });
+    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }], optionalServices: ['battery_service'] });
     device.addEventListener('gattserverdisconnected', onDisconnected);
     await setupGatt();
   } catch (e) {
@@ -229,90 +308,67 @@ async function connect() {
   }
 }
 
+async function optChar(svc, uuid) { try { return await svc.getCharacteristic(uuid); } catch (e) { return null; } }
+async function listen(c, fn) { c.addEventListener('characteristicvaluechanged', e => fn(e.target.value)); await c.startNotifications(); fn(await c.readValue()); }
+
 async function setupGatt() {
   $('statusText').textContent = 'verbinde …';
   const server = await device.gatt.connect();
   const svc = await server.getPrimaryService(SVC);
-  chBright = await svc.getCharacteristic(BRIGHT);
-  chPower  = await svc.getCharacteristic(POWER);
-
-  chBright.addEventListener('characteristicvaluechanged', e => onBrightness(e.target.value.getUint8(0)));
-  chPower.addEventListener('characteristicvaluechanged', e => showPower(e.target.value.getUint8(0) === 1));
-  await chBright.startNotifications();
-  await chPower.startNotifications();
-  onBrightness((await chBright.readValue()).getUint8(0));
-  showPower((await chPower.readValue()).getUint8(0) === 1);
+  ch = {};
+  ch.bright = await svc.getCharacteristic(BRIGHT);
+  ch.power  = await svc.getCharacteristic(POWER);
+  await listen(ch.bright, v => onBrightness(v.getUint8(0)));
+  await listen(ch.power,  v => showPower(v.getUint8(0) === 1));
 
   try {
     const bs = await server.getPrimaryService('battery_service');
-    chBat = await bs.getCharacteristic('battery_level');
-    chBat.addEventListener('characteristicvaluechanged', e => showBattery(e.target.value.getUint8(0)));
-    await chBat.startNotifications();
-    showBattery((await chBat.readValue()).getUint8(0));
+    ch.bat = await bs.getCharacteristic('battery_level');
+    await listen(ch.bat, v => showBattery(v.getUint8(0)));
   } catch (e) { /* Akku optional */ }
 
-  // Einstellungen: nur sichtbar, wenn die Firmware sie kann (ab v1.2)
-  const dec = new TextDecoder();
-  try {
-    $('fwVer').textContent = dec.decode(await (await svc.getCharacteristic(VERSION)).readValue());
-    chUpdate   = await svc.getCharacteristic(UPDATE);
-    chWifiSet  = await svc.getCharacteristic(WIFI_SET);
-    chWifiName = await svc.getCharacteristic(WIFI_NAME);
-    const showName = v => { const n = dec.decode(v); $('wifiCur').textContent = n || 'keins (nur Heim-WLAN)'; };
-    chWifiName.addEventListener('characteristicvaluechanged', e => showName(e.target.value));
-    await chWifiName.startNotifications();
-    showName(await chWifiName.readValue());
-    $('settings').hidden = false;
-  } catch (e) { $('settings').hidden = true; }
+  // Ab Firmware 1.3: Uhrzeit, Name, Timer, Wecker. Aeltere Firmware: Karten bleiben versteckt.
+  ch.clock = await optChar(svc, CLOCK);
+  if (ch.clock) send(ch.clock, u32(Math.floor(Date.now() / 1000)));   // Uhr der Lampe stellen
+  ch.name = await optChar(svc, NAME);
+  if (ch.name) await listen(ch.name, v => showName(dec.decode(v)));
+  else showName(device.name || 'Lampe');
+  ch.timer = await optChar(svc, TIMER);
+  if (ch.timer) { await listen(ch.timer, v => onTimer(v.getUint16(0, true))); $('timerCard').hidden = false; }
+  ch.alarm = await optChar(svc, ALARM);
+  if (ch.alarm && ch.clock) { await listen(ch.alarm, onAlarm); $('alarmCard').hidden = false; }
+
+  // Einstellungen
+  ch.update = await optChar(svc, UPDATE);
+  ch.wifiSet = await optChar(svc, WIFI_SET);
+  ch.wifiName = await optChar(svc, WIFI_NAME);
+  const ver = await optChar(svc, VERSION);
+  if (ver) { const [v, h] = dec.decode(await ver.readValue()).split('|'); $('fwVer').textContent = v; $('fwHost').textContent = h || '–'; }
+  if (ch.wifiName) await listen(ch.wifiName, v => { const n = dec.decode(v); $('wifiCur').textContent = n || 'keins (nur Heim-WLAN)'; });
 
   setStatus(true);
+  if (ch.timer) $('timerCard').hidden = false;
+  if (ch.alarm && ch.clock) $('alarmCard').hidden = false;
 }
-
-// SSID \0 Passwort als Bytes (leer = loeschen)
-async function writeWifi(ssid, pass) {
-  const enc = new TextEncoder();
-  const s = enc.encode(ssid), p = enc.encode(pass);
-  if (s.length > 32 || p.length > 63) { $('wifiMsg').textContent = 'Name oder Passwort zu lang.'; return; }
-  const buf = ssid ? new Uint8Array([...s, 0, ...p]) : new Uint8Array(0);
-  try {
-    await chWifiSet.writeValueWithResponse(buf);
-    $('wifiMsg').textContent = ssid ? 'Gespeichert.' : 'Gelöscht.';
-    $('wpass').value = '';
-  } catch (e) { $('wifiMsg').textContent = 'Fehler: ' + e.message; }
-}
-
-$('wifiSave').addEventListener('click', () => {
-  const ssid = $('ssid').value.trim();
-  if (!ssid) { $('wifiMsg').textContent = 'Bitte WLAN-Namen eingeben.'; return; }
-  writeWifi(ssid, $('wpass').value);
-});
-$('wifiClear').addEventListener('click', () => writeWifi('', ''));
-$('showPass').addEventListener('change', e => { $('wpass').type = e.target.checked ? 'text' : 'password'; });
-$('updStart').addEventListener('click', async () => {
-  try { await chUpdate.writeValueWithResponse(new Uint8Array([1])); $('wifiMsg').textContent = 'Update-Modus gestartet – siehe Display der Lampe.'; }
-  catch (e) { $('wifiMsg').textContent = 'Fehler: ' + e.message; }
-});
 
 function onDisconnected() {
+  ch = {}; busy = false; queue.length = 0; pendingSlider = null;
   setStatus(false);
   showPower(false);
-  chBright = chPower = chBat = chUpdate = chWifiSet = chWifiName = null;
-  $('settings').hidden = true;
-  busy = false; pending = null;
 }
 
 $('connect').addEventListener('click', () => {
   if (device && device.gatt.connected) device.gatt.disconnect();
-  else if (device) setupGatt().catch(() => connect());   // gleiche Lampe erneut
+  else if (device) setupGatt().catch(() => connect());
   else connect();
 });
 
 // ---- Bedienung ----
 $('power').addEventListener('click', () => {
-  if (!chPower) return;
+  if (!ch.power) return;
   const next = !isOn;
   showPower(next);
-  send(chPower, next ? 1 : 0);
+  send(ch.power, new Uint8Array([next ? 1 : 0]));
 });
 
 const slider = $('slider');
@@ -320,12 +376,76 @@ slider.addEventListener('input', () => {
   dragging = true;
   const v = +slider.value;
   showSlider(v);
-  if (chBright) { send(chBright, v); showPower(true); }
+  if (ch.bright) { sendSlider(v); showPower(true); }
 });
 const endDrag = () => { dragging = false; };
 slider.addEventListener('change', endDrag);
 slider.addEventListener('touchend', endDrag);
 slider.addEventListener('pointerup', endDrag);
+
+$('timerSel').addEventListener('change', () => {
+  if (!ch.timer) return;
+  const m = +$('timerSel').value;
+  send(ch.timer, u16(m));
+  if (m) showPower(true);
+});
+
+// Weckzeit-Feld: Vorschlag morgen 07:00
+function defaultAlarm() {
+  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(7, 0, 0, 0);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T07:00`;
+}
+$('alarmTime').value = defaultAlarm();
+$('alarmSet').addEventListener('click', () => {
+  if (!ch.alarm) return;
+  const v = $('alarmTime').value;
+  if (!v) { showMsg('Bitte Datum und Uhrzeit wählen.'); return; }
+  const at = Math.floor(new Date(v).getTime() / 1000);   // lokale Zeit -> UTC-Sekunden
+  if (at <= Date.now() / 1000) { showMsg('Die Weckzeit liegt in der Vergangenheit.'); return; }
+  showMsg('');
+  send(ch.clock, u32(Math.floor(Date.now() / 1000)));
+  const b = new Uint8Array(6); b.set(u32(at), 0); b.set(u16(+$('alarmFade').value), 4);
+  send(ch.alarm, b);
+});
+$('alarmDel').addEventListener('click', () => { if (ch.alarm) send(ch.alarm, new Uint8Array(6)); });
+
+// ---- Einstellungen ----
+function openSheet() { $('sheetBg').classList.add('open'); $('nameMsg').textContent = $('wifiMsg').textContent = $('updMsg').textContent = ''; }
+function closeSheet() { $('sheetBg').classList.remove('open'); }
+$('gear').addEventListener('click', openSheet);
+$('sheetClose').addEventListener('click', closeSheet);
+$('sheetBg').addEventListener('click', e => { if (e.target === $('sheetBg')) closeSheet(); });
+
+$('nameSave').addEventListener('click', () => {
+  if (!ch.name) { $('nameMsg').textContent = 'Braucht Firmware 1.3.'; return; }
+  const n = $('nameIn').value.trim();
+  const b = enc.encode(n);
+  if (b.length > 20) { $('nameMsg').textContent = 'Zu lang (Umlaute zählen doppelt).'; return; }
+  send(ch.name, b);
+  $('nameMsg').textContent = 'Gespeichert. Die Bluetooth-Liste zeigt den neuen Namen ggf. erst nach dem nächsten Verbinden.';
+});
+
+async function writeWifi(ssid, pass) {
+  if (!ch.wifiSet) { $('wifiMsg').textContent = 'Braucht Firmware 1.2.'; return; }
+  const s = enc.encode(ssid), p = enc.encode(pass);
+  if (s.length > 32 || p.length > 63) { $('wifiMsg').textContent = 'Name oder Passwort zu lang.'; return; }
+  send(ch.wifiSet, ssid ? new Uint8Array([...s, 0, ...p]) : new Uint8Array(0));
+  $('wifiMsg').textContent = ssid ? 'Gespeichert.' : 'Gelöscht.';
+  $('wpass').value = '';
+}
+$('wifiSave').addEventListener('click', () => {
+  const ssid = $('ssid').value.trim();
+  if (!ssid) { $('wifiMsg').textContent = 'Bitte WLAN-Namen eingeben.'; return; }
+  writeWifi(ssid, $('wpass').value);
+});
+$('wifiClear').addEventListener('click', () => writeWifi('', ''));
+$('showPass').addEventListener('change', e => { $('wpass').type = e.target.checked ? 'text' : 'password'; });
+$('updStart').addEventListener('click', () => {
+  if (!ch.update) return;
+  send(ch.update, new Uint8Array([1]));
+  $('updMsg').textContent = 'Update-Modus gestartet – siehe Display der Lampe.';
+});
 
 setStatus(false);
 showSlider(50);
