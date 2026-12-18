@@ -71,6 +71,27 @@
     border: none; border-radius: 14px; background: var(--warm); color: #1a1208; cursor: pointer; }
   #connect.secondary { background: var(--card); color: var(--muted); border: 1px solid var(--line); }
   .msg { font-size: 13px; color: var(--low); text-align: center; min-height: 18px; margin-top: 10px; max-width: 420px; }
+
+  /* Einstellungen (WLAN fuer Updates) */
+  details { width: 100%; max-width: 420px; margin-bottom: 14px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 14px; padding: 0 16px; }
+  details[hidden] { display: none; }
+  summary { padding: 14px 0; font-size: 15px; color: var(--muted); cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "▸"; float: right; transition: transform .2s; }
+  details[open] summary::after { transform: rotate(90deg); }
+  .set { padding-bottom: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+  .set label { color: var(--muted); font-size: 13px; }
+  .set input[type=text], .set input[type=password] { width: 100%; padding: 12px; font-size: 16px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+  .set .row { display: flex; gap: 10px; }
+  .set .row button { flex: 1; }
+  .set button { padding: 12px; font-size: 15px; font-weight: 600; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); cursor: pointer; }
+  .set button.primary { background: var(--warm); color: #1a1208; border: none; }
+  .set .info { color: var(--muted); font-size: 13px; }
+  .set .info b { color: var(--text); font-weight: 500; }
+  .set .ok { color: var(--ok); font-size: 13px; min-height: 16px; }
 </style>
 </head>
 <body>
@@ -100,6 +121,27 @@
     </div>
   </main>
 
+  <details id="settings" hidden>
+    <summary>Einstellungen &amp; Update</summary>
+    <div class="set">
+      <div class="info">Firmware: <b id="fwVer">–</b></div>
+      <div class="info">Gespeichertes WLAN: <b id="wifiCur">–</b></div>
+      <label for="ssid">WLAN-Name (z. B. Handy-Hotspot)</label>
+      <input type="text" id="ssid" maxlength="32" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label for="wpass">Passwort</label>
+      <input type="password" id="wpass" maxlength="63" autocomplete="off">
+      <label><input type="checkbox" id="showPass"> Passwort anzeigen</label>
+      <div class="row">
+        <button class="primary" id="wifiSave">Speichern</button>
+        <button id="wifiClear">Löschen</button>
+      </div>
+      <div class="ok" id="wifiMsg"></div>
+      <button id="updStart">Update-Modus starten</button>
+      <div class="info">Die Lampe verbindet sich dann 5 Minuten lang mit dem WLAN und wartet auf ein Update vom PC.
+        Das Heim-WLAN aus der Firmware wird immer zusätzlich probiert.</div>
+    </div>
+  </details>
+
   <button id="connect">Verbinden</button>
   <div class="msg" id="msg"></div>
 
@@ -107,6 +149,11 @@
 const SVC   = '7a1f0001-5c3e-4b8a-9d2e-1b6c4a8f0e01';
 const BRIGHT = '7a1f0002-5c3e-4b8a-9d2e-1b6c4a8f0e01';
 const POWER  = '7a1f0003-5c3e-4b8a-9d2e-1b6c4a8f0e01';
+const UPDATE = '7a1f0004-5c3e-4b8a-9d2e-1b6c4a8f0e01';
+const WIFI_SET  = '7a1f0005-5c3e-4b8a-9d2e-1b6c4a8f0e01';
+const WIFI_NAME = '7a1f0006-5c3e-4b8a-9d2e-1b6c4a8f0e01';
+const VERSION   = '7a1f0007-5c3e-4b8a-9d2e-1b6c4a8f0e01';
+let chUpdate = null, chWifiSet = null, chWifiName = null;
 
 const $ = id => document.getElementById(id);
 let device = null, chBright = null, chPower = null, chBat = null;
@@ -204,13 +251,53 @@ async function setupGatt() {
     showBattery((await chBat.readValue()).getUint8(0));
   } catch (e) { /* Akku optional */ }
 
+  // Einstellungen: nur sichtbar, wenn die Firmware sie kann (ab v1.2)
+  const dec = new TextDecoder();
+  try {
+    $('fwVer').textContent = dec.decode(await (await svc.getCharacteristic(VERSION)).readValue());
+    chUpdate   = await svc.getCharacteristic(UPDATE);
+    chWifiSet  = await svc.getCharacteristic(WIFI_SET);
+    chWifiName = await svc.getCharacteristic(WIFI_NAME);
+    const showName = v => { const n = dec.decode(v); $('wifiCur').textContent = n || 'keins (nur Heim-WLAN)'; };
+    chWifiName.addEventListener('characteristicvaluechanged', e => showName(e.target.value));
+    await chWifiName.startNotifications();
+    showName(await chWifiName.readValue());
+    $('settings').hidden = false;
+  } catch (e) { $('settings').hidden = true; }
+
   setStatus(true);
 }
+
+// SSID \0 Passwort als Bytes (leer = loeschen)
+async function writeWifi(ssid, pass) {
+  const enc = new TextEncoder();
+  const s = enc.encode(ssid), p = enc.encode(pass);
+  if (s.length > 32 || p.length > 63) { $('wifiMsg').textContent = 'Name oder Passwort zu lang.'; return; }
+  const buf = ssid ? new Uint8Array([...s, 0, ...p]) : new Uint8Array(0);
+  try {
+    await chWifiSet.writeValueWithResponse(buf);
+    $('wifiMsg').textContent = ssid ? 'Gespeichert.' : 'Gelöscht.';
+    $('wpass').value = '';
+  } catch (e) { $('wifiMsg').textContent = 'Fehler: ' + e.message; }
+}
+
+$('wifiSave').addEventListener('click', () => {
+  const ssid = $('ssid').value.trim();
+  if (!ssid) { $('wifiMsg').textContent = 'Bitte WLAN-Namen eingeben.'; return; }
+  writeWifi(ssid, $('wpass').value);
+});
+$('wifiClear').addEventListener('click', () => writeWifi('', ''));
+$('showPass').addEventListener('change', e => { $('wpass').type = e.target.checked ? 'text' : 'password'; });
+$('updStart').addEventListener('click', async () => {
+  try { await chUpdate.writeValueWithResponse(new Uint8Array([1])); $('wifiMsg').textContent = 'Update-Modus gestartet – siehe Display der Lampe.'; }
+  catch (e) { $('wifiMsg').textContent = 'Fehler: ' + e.message; }
+});
 
 function onDisconnected() {
   setStatus(false);
   showPower(false);
-  chBright = chPower = chBat = null;
+  chBright = chPower = chBat = chUpdate = chWifiSet = chWifiName = null;
+  $('settings').hidden = true;
   busy = false; pending = null;
 }
 
